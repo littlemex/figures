@@ -1,0 +1,43 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=base.css><style>
+.row{display:grid;grid-template-columns:150px 1fr 150px 1fr 150px;align-items:center;gap:0;margin:6px 0}
+.lane{display:flex;flex-direction:column;gap:4px;padding:0 6px}
+.fw{color:#ddd;font-size:12px;text-align:center;border-bottom:2px solid #aaa;padding-bottom:2px}
+.bw{font-size:12px;text-align:center;border-top:2px dashed #e95;padding-top:2px;color:#fc9}
+.bw.cr{border-top:2px dotted #c9c;color:#dbf}
+.bw.cnp{border-top:3px double #6ad;color:#9cf}
+.sec{border:1px dashed #555;border-radius:10px;padding:10px;margin-bottom:12px}
+.buf{display:inline-flex;gap:2px;margin-top:4px}.buf i{width:10px;height:12px;border:1px solid #999;display:inline-block}.buf i.x{background:repeating-linear-gradient(45deg,#ccc,#ccc 2px,#111 2px,#111 4px)}
+</style><body><div class=f>
+<div class=t>Link-level backpressure: credits (InfiniBand) vs pause (PFC on Ethernet)</div>
+
+<div class=sec><div class=lbl>InfiniBand: the receiver tells the sender in advance how much it may send</div>
+<div class=row>
+ <div class="box tcp" style="text-align:center"><b>Sender port</b></div>
+ <div class=lane><div class=fw>data, never more than the credits &rarr;</div><div class="bw cr">&larr; credits: "4 buffers free"</div></div>
+ <div class="box ib" style="text-align:center"><b>Switch port</b><small>free buffers<br><span class=buf><i class=x></i><i class=x></i><i></i><i></i><i></i><i></i></span></small></div>
+ <div class=lane><div class=fw>data &rarr;</div><div class="bw cr">&larr; credits</div></div>
+ <div class="box tcp" style="text-align:center"><b>Next port</b></div>
+</div><div class=note>No credit, no send: the sender waits, so a full buffer never overflows. Proactive.</div></div>
+
+<div class=sec><div class=lbl>RoCE on Ethernet with PFC: a full buffer tells the sender to stop</div>
+<div class=row>
+ <div class="box tcp" style="text-align:center"><b>Sender port</b></div>
+ <div class=lane><div class=fw>data &rarr;</div><div class=bw>&larr; PAUSE (this priority only)</div></div>
+ <div class="box roce" style="text-align:center"><b>Switch port</b><small>above threshold<br><span class=buf><i class=x></i><i class=x></i><i class=x></i><i class=x></i><i></i><i></i></span></small></div>
+ <div class=lane><div class=fw>data &rarr;</div><div class=note style="text-align:center">this link has its own PAUSE, if the next port fills up</div></div>
+ <div class="box tcp" style="text-align:center"><b>Next port</b></div>
+</div><div class=note>Reactive. Packets already on the wire keep arriving, so the switch keeps spare buffer (headroom) to absorb them.</div></div>
+
+<div class=sec><div class=lbl>Hop by hop, the stop spreads upstream; a separate end-to-end signal slows the source</div>
+<div class=row>
+ <div class="box tcp" style="text-align:center"><b>Source NIC</b><small>also flow B, not congested</small></div>
+ <div class=lane><div class=fw>flows A + B &rarr;</div><div class=bw>&larr; PAUSE, step 2</div></div>
+ <div class="box roce" style="text-align:center"><b>Switch 1</b><small>fills up</small></div>
+ <div class=lane><div class=fw>flows A + B &rarr;</div><div class=bw>&larr; PAUSE, step 1</div></div>
+ <div class="box roce" style="text-align:center"><b>Switch 2</b><small>congested by flow A</small></div>
+</div>
+<div style="display:grid;grid-template-columns:150px 1fr;gap:0;align-items:center">
+ <div></div><div class=lane><div class="bw cnp">&larr; end-to-end: Switch 2 marks A with ECN, the receiver returns CNP, the source slows A (InfiniBand: FECN / BECN)</div></div>
+</div>
+<div class=note>Flow B is stopped too (head-of-line blocking, congestion spreading). Backpressure stops loss; only the end-to-end signal removes the cause.</div></div>
+</div></body>

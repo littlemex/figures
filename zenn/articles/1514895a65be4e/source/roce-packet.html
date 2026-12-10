@@ -1,0 +1,30 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=base.css><body><div class=f>
+<div class=t>RoCE packets, and the roles of PFC, ECN and CNP</div>
+<div class=lbl style="margin-bottom:6px">RoCEv2: routable over IPv4 / IPv6</div>
+<div style="display:grid;grid-template-columns:1.1fr 1.1fr 1.3fr 1.6fr 1.6fr;gap:4px">
+ <div class="box tcp" style="text-align:center"><b>Ethernet</b></div>
+ <div class="box tcp" style="text-align:center"><b>IP</b><small>ECN bits here</small></div>
+ <div class="box tcp" style="text-align:center"><b>UDP</b><small>dst port 4791</small></div>
+ <div class="box ib" style="text-align:center"><b>InfiniBand transport</b><small>same as on InfiniBand</small></div>
+ <div class="box ext" style="text-align:center"><b>RDMA payload</b></div>
+</div>
+<div class=lbl style="margin:12px 0 6px">RoCEv1: Ethernet link layer only, one broadcast domain</div>
+<div style="display:grid;grid-template-columns:1.1fr 3.2fr 1.6fr;gap:4px">
+ <div class="box tcp" style="text-align:center"><b>Ethernet</b></div>
+ <div class="box ib" style="text-align:center"><b>InfiniBand transport</b></div>
+ <div class="box ext" style="text-align:center"><b>RDMA payload</b></div>
+</div>
+<div class=lbl style="margin:16px 0 8px">RoCEv2 networks: configured consistently on switches and NICs by the network operator</div>
+<div style="display:grid;grid-template-columns:1fr 70px 1fr 70px 1fr;align-items:center;gap:0">
+ <div class="box tcp" style="text-align:center"><b>Sender NIC</b></div>
+ <div class=arr>data &rarr;</div>
+ <div class="box roce" style="text-align:center"><b>Switch</b><small>congested queue</small></div>
+ <div class=arr>data &rarr;</div>
+ <div class="box tcp" style="text-align:center"><b>Receiver NIC</b></div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px">
+ <div class="box ib"><b>PFC</b><small>Prevents drops. Switch sends a pause frame that stops only that priority for a moment. Misconfigured, it can deadlock the network</small></div>
+ <div class="box roce"><b>ECN</b><small>Slows the sender. A congested switch marks the IP header of passing packets</small></div>
+ <div class="box enax"><b>CNP</b><small>Slows the sender. On a marked packet, the receiver sends this control packet back and the sender lowers its rate</small></div>
+</div>
+</div></body>

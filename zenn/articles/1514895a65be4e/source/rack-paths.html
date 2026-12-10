@@ -1,0 +1,17 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=base.css><body><div class=f>
+<div class=t>GPU-to-GPU traffic in and out of a GB300 NVL72 rack</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+ <div style="border:1px dashed #555;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px">
+  <div class=lbl>Inside the rack</div>
+  <div class=note>72 Blackwell Ultra GPUs, 36 Grace CPUs</div>
+  <div class="box nv"><b>NVLink + NVLink Switch</b><small>130 TB/s in total, about 1.8 TB/s per GPU</small></div>
+ </div>
+ <div style="border:1px dashed #555;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px">
+  <div class=lbl>Across racks (NCCL)</div>
+  <div class=note>Listed on the NVIDIA product page: ConnectX-8 SuperNIC, 800 Gb/s = 100 GB/s per GPU, with one of</div>
+  <div class="box ib"><b>InfiniBand</b><small>Quantum-X800. A dedicated RDMA network</small></div>
+  <div class="box roce"><b>RoCE</b><small>Spectrum-X Ethernet. InfiniBand transport carried over Ethernet / IP / UDP</small></div>
+ </div>
+</div>
+<div class="box tcp" style="margin-top:14px;text-align:center"><b>Per GPU, leaving the rack is about one order of magnitude less bandwidth than staying inside it</b></div>
+</div></body>

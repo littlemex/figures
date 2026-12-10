@@ -1,0 +1,56 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=base.css><style>
+.pk{width:40px;height:34px;display:flex;align-items:center;justify-content:center;font-weight:700;border:1px solid #8a8a8a;border-radius:4px;background:#111;font-size:14px}
+.pk.rs{border:2px solid #ddd;background-image:repeating-linear-gradient(45deg,#555,#555 3px,#111 3px,#111 7px)}
+.pk.rs span{background:#000;padding:0 3px}
+.pk.dr{border:2px dashed #e95;color:#e95;font-size:18px}
+.pk.dc{border:2px dotted #c9c;color:#bbb}
+.lane{display:grid;grid-template-columns:110px repeat(6,44px) 70px repeat(4,44px) 1fr;align-items:center;gap:4px}
+.lab{font-size:12px;color:#cfcfcf;text-align:center}
+.cell{border:1px solid #8a8a8a;border-radius:6px;padding:7px 8px;font-size:13px;display:flex;align-items:center;justify-content:center;text-align:center;background:#111}
+.cell span{background:rgba(0,0,0,.88);padding:1px 4px;border-radius:3px}
+.c-rs{border:2px solid #ddd;background-image:repeating-linear-gradient(45deg,#555,#555 3px,#111 3px,#111 7px)}
+.c-dr{border:2px dashed #e95}
+.c-nd{border:4px double #ddd}
+.c-key{border:3px solid #fff;font-weight:700}
+.g{display:grid;grid-template-columns:110px 1fr 1fr 1fr;gap:6px}
+.rh{font-size:13px;color:#9cf;font-weight:700;display:flex;align-items:center}
+.ch{text-align:center;font-weight:700;font-size:14px;padding:4px;border-bottom:1px solid #555}
+.ch.inv{background:#eee;color:#000;border-radius:4px}
+.leg{display:flex;gap:18px;font-size:12px;color:#cfcfcf;margin-top:10px;align-items:center;flex-wrap:wrap}
+.leg i{display:inline-block;width:22px;height:14px;vertical-align:middle;margin-right:5px}
+</style><body><div class=f>
+<div class=t style="font-size:19px">Why RoCE cannot afford packet drops</div>
+
+<div class=sec style="border:1px dashed #555;border-radius:10px;padding:10px;margin-bottom:12px">
+<div class=lbl style="font-size:15px">A&nbsp; Go-back-N: one drop, everything after it is resent</div>
+<div class=lane style="margin-top:8px"><div></div><div class=lab style="grid-column:2/8">sent</div><div></div><div class=lab style="grid-column:9/13">resent: 3 and all after it</div><div></div></div>
+<div class=lane><div class=rh>Sender NIC</div>
+ <div class=pk>1</div><div class=pk>2</div><div class=pk>3</div><div class=pk>4</div><div class=pk>5</div><div class=pk>6</div>
+ <div></div>
+ <div class="pk rs"><span>3</span></div><div class="pk rs"><span>4</span></div><div class="pk rs"><span>5</span></div><div class="pk rs"><span>6</span></div>
+ <div style="font-weight:700;font-size:15px;text-align:center">1 dropped<br>&rarr; 4 resent</div></div>
+<div class=lane><div></div><div class=lab>&darr;</div><div class=lab>&darr;</div><div class=lab style="color:#e95">&darr; &#x2715;</div><div class=lab>&darr;</div><div class=lab>&darr;</div><div class=lab>&darr;</div><div class=lab style="border:2px dashed #aaa;border-radius:4px;padding:2px">&uarr; NACK<br>from receiver</div><div class=lab>&darr;</div><div class=lab>&darr;</div><div class=lab>&darr;</div><div class=lab>&darr;</div><div></div></div>
+<div class=lane><div class=rh>Receiver NIC</div>
+ <div class=pk>1</div><div class=pk>2</div><div class="pk dr">&#x2715;</div><div class="pk dc">4</div><div class="pk dc">5</div><div class="pk dc">6</div>
+ <div></div>
+ <div class=pk>3</div><div class=pk>4</div><div class=pk>5</div><div class=pk>6</div><div></div></div>
+<div class=lane><div></div><div></div><div></div><div class=lab style="color:#fc9">dropped</div><div class=lab style="grid-column:5/8">out of order &rarr; discarded</div><div></div><div class=lab style="grid-column:9/13">accepted</div><div></div></div>
+</div>
+
+<div style="border:1px dashed #555;border-radius:10px;padding:10px">
+<div class=lbl style="font-size:15px;margin-bottom:8px">B&nbsp; Who retransmits, and does the link drop?</div>
+<div class=g>
+ <div></div><div class=ch>InfiniBand</div><div class="ch inv">RoCEv2</div><div class=ch>TCP over Ethernet</div>
+ <div class=rh>Software / OS</div><div class=cell style="grid-column:2/4"><span>Software does not retransmit; it only gets the error</span></div><div class="cell c-rs"><span>TCP in OS: retransmit + slow down</span></div>
+ <div class=rh>NIC</div><div class="cell c-rs" style="grid-column:2/4"><span>InfiniBand transport in NIC: retransmit by go-back-N (panel A)</span></div><div class=cell><span>&mdash;</span></div>
+ <div class=rh>Link layer</div><div class="cell c-nd"><span>No drop on congestion</span></div><div class="cell c-dr" style="grid-column:3/5"><span>&#x2715; Ethernet: a switch drops packets when its buffer is full</span></div>
+ <div class=rh>Result</div><div class=cell><span>Transport can assume almost no drops</span></div><div class="cell c-key"><span>No TCP to hide drops: the network must not drop &rarr; PFC</span></div><div class=cell><span>Drops are absorbed by TCP in the OS</span></div>
+</div></div>
+
+<div class=leg>
+ <span><i style="border:2px solid #ddd;background-image:repeating-linear-gradient(45deg,#555,#555 3px,#111 3px,#111 7px)"></i>retransmission</span>
+ <span><i style="border:2px dashed #e95"></i>dropped / can drop</span>
+ <span><i style="border:2px dotted #c9c"></i>discarded by receiver</span>
+ <span><i style="border:4px double #ddd"></i>does not drop</span>
+</div>
+</div></body>

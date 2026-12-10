@@ -1,0 +1,27 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=base.css><body><div class=f>
+<div class=t>How NCCL picks its network module, and how it reaches RoCE</div>
+<div class="box tcp" style="text-align:center"><b>Application (e.g. PyTorch collectives) &rarr; NCCL</b></div>
+<div class=arr>&darr;</div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+ <div class="box ext"><b>1. NCCL_NET_PLUGIN set</b><small>Load that library, else <code>libnccl-net-&lt;name&gt;.so</code>. <code>none</code> skips plugins</small></div>
+ <div class="box ext"><b>2. Not set</b><small>Look for <code>libnccl-net.so</code> in the image. If found, it is used before the built-in modules</small></div>
+ <div class="box tcp"><b>3. No plugin found</b><small>Use a built-in module. <code>NCCL_NET=IB</code> forces IB</small></div>
+</div>
+<div class=arr>&darr; built-in modules</div>
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:10px">
+ <div style="border:1px dashed #555;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px">
+  <div class="box roce"><b>"IB" module: generic InfiniBand verbs (IB/RoCE transport)</b><small>Devices chosen by NCCL_IB_HCA; GID chosen automatically since 2.32u1</small></div>
+  <div class=arr>&darr;</div>
+  <div class="box tcp"><b>libibverbs &rarr; mlx5 driver &rarr; ConnectX-8 port</b></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+   <div class="box ib"><b>link layer InfiniBand</b><small>log: <code>NET/IB : Using [0]mlx5_0:1/IB</code></small></div>
+   <div class="box roce"><b>link layer Ethernet</b><small>log: <code>NET/IB : Using [0]mlx5_0:1/RoCE</code></small></div>
+  </div>
+ </div>
+ <div style="border:1px dashed #555;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px">
+  <div class="box sock"><b>"Socket" module</b><small>TCP/IP sockets. Used when IB is unavailable or disabled</small></div>
+  <div class=arr>&darr;</div>
+  <div class="box sock"><small>log: lines starting with <code>NET/Socket</code></small></div>
+ </div>
+</div>
+</div></body>
